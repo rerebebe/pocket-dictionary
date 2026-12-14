@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Dictionary</title>
+<meta name="description" content="Offline English dictionary with flashcards">
+<meta name="theme-color" content="#ffde3b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1b0c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pocket Dict">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121211);--ink:light-dark(#141414,#f2efe6);--mute:light-dark(#615d53,#a9a597);--line:light-dark(#e7e3d8,#2c2b27);--band:light-dark(#ffde3b,#1e1b0c);--bink:light-dark(#141414,#ffde3b);--hl:light-dark(#fff0a0,#3d3507);--acc:light-dark(#d8361f,#ff7158);--card:light-dark(#ffffff,#1b1b19);--soft:light-dark(#f6f4ee,#1a1a18);--serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;--sans:-apple-system,system-ui,"Helvetica Neue","PingFang TC","Noto Sans TC",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{-webkit-tap-highlight-color:transparent;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3,p,ol,ul{margin:0}ul,ol{padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+.muted{color:var(--mute)}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:15px}
+.view[hidden]{display:none}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:var(--bink);padding:calc(22px + env(safe-area-inset-top)) 0 26px}
+.band h1{font:600 34px/1.05 var(--serif);letter-spacing:-.01em}
+.band .sub{font-size:14px;margin-top:6px;opacity:.75}
+.sbox{position:relative;margin-top:18px}
+.sform{display:flex;gap:8px;background:var(--bg);border:2px solid var(--bink);border-radius:16px;padding:5px 5px 5px 14px;align-items:center}
+.sform svg{flex:none;opacity:.6}
+#q{flex:1;border:0;background:none;font-size:19px;padding:10px 4px;outline:none;color:var(--ink)}
+#q::-webkit-search-cancel-button{display:none}
+.go{flex:none;background:var(--ink);color:var(--bg);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+.clear{flex:none;width:36px;height:44px;display:grid;place-items:center;color:var(--mute)}
+.clear[hidden]{display:none}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);z-index:20;overflow:hidden}
+#sug:empty{display:none}
+#sug button{display:flex;width:100%;justify-content:space-between;gap:10px;padding:12px 16px;min-height:46px;text-align:left;border-top:1px solid var(--line);font-size:17px}
+#sug li:first-child button{border-top:0}
+#sug button.act{background:var(--soft)}
+#sug small{color:var(--mute);font-size:13px}
+#wls,#offl{font-size:13px;margin-top:8px;opacity:.75}
+#wls:empty,#offl:empty{display:none}
+</style>
+<section id="v-search" class="view">
+  <header class="band">
+    <div class="wrap">
+      <h1>Pocket Dictionary</h1>
+      <p class="sub">147,478 English words · tap the heart to make a flashcard</p>
+      <div class="sbox">
+        <form class="sform" id="sf" role="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/></svg>
+          <input id="q" type="search" placeholder="Look up a word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Look up a word">
+          <button type="button" class="clear" id="qx" aria-label="Clear" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button class="go" type="submit">Search</button>
+        </form>
+        <ul id="sug" role="listbox"></ul>
+      </div>
+      <p id="wls" aria-live="polite"></p><p id="offl" aria-live="polite"></p>
+    </div>
+  </header>
+
+<style>
+#out{padding-top:22px;padding-bottom:30px}
+.hwrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hw{font:600 44px/1.05 var(--serif);letter-spacing:-.015em;overflow-wrap:anywhere}
+.spk{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--band);color:var(--bink);flex:none}
+.spk.on{background:var(--acc);color:#fff}
+.acts{display:flex;gap:8px;margin-left:auto;flex:none}
+.heart{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ink);color:var(--ink);flex:none}
+.heart[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.heart.pop svg{animation:pop .35s ease}
+@keyframes pop{40%{transform:scale(1.35)}}
+.hm{display:inline-block;vertical-align:-2px;color:var(--acc);margin-right:4px}
+.ipa{font-size:18px;color:var(--mute);margin-top:6px;font-family:"Lucida Grande","Segoe UI",var(--sans)}
+.via{margin-top:10px;font-size:15px;color:var(--mute)}
+.via .chip{min-height:32px;font-size:15px;margin-left:4px;color:var(--ink)}
+.saved{margin-top:12px;font-size:14px;color:var(--mute)}
+.mark{background:var(--hl);color:var(--ink);padding:2px 8px;border-radius:6px;font-weight:600}
+.grp{margin-top:26px;border-top:2px solid var(--ink);padding-top:12px}
+.grp h3{font:italic 600 21px/1.2 var(--serif);display:flex;gap:8px;align-items:baseline}
+.grp h3 span{font:500 13px var(--sans);color:var(--mute);font-style:normal}
+.grp ol{counter-reset:s;margin-top:6px}
+.grp li{counter-increment:s;position:relative;padding:10px 0 10px 34px;border-bottom:1px solid var(--line)}
+.grp li:last-child{border-bottom:0}
+.grp li::before{content:counter(s);position:absolute;left:0;top:11px;width:24px;height:24px;border-radius:50%;background:var(--soft);font-size:13px;font-weight:600;display:grid;place-items:center}
+.def{font:500 18px/1.45 var(--serif)}
+.ex{color:var(--mute);font-style:italic;margin-top:4px;font-size:15px}
+.ex::before{content:"“"}.ex::after{content:"”"}
+.syn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.syn .chip{font-size:14px;min-height:32px;padding:3px 10px}
+.more{margin-top:8px;font-weight:600;min-height:44px;color:var(--acc)}
+.ai{margin-top:28px;background:var(--soft);border-radius:18px;padding:18px}
+.ai h3{font:600 17px var(--sans)}
+.aib{margin-top:12px;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600}
+.aib[disabled]{opacity:.55}
+.zh{font-size:24px;font-weight:600;margin-top:12px;line-height:1.35}
+.ai .simple{margin-top:8px;font-size:17px}
+.ai ul{margin-top:10px;display:grid;gap:6px}
+.ai li{padding-left:16px;position:relative;font-size:15px}
+.ai li::before{content:"";position:absolute;left:2px;top:.65em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.tip{margin-top:10px;font-size:14px;color:var(--mute)}
+.by{margin-top:10px;font-size:13px;color:var(--mute)}
+.home h2{font:600 22px/1.2 var(--serif);margin-top:4px}
+.due-cta{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:18px;padding:18px;margin-bottom:26px;text-decoration:none}
+.due-cta b{font:600 36px/1 var(--serif);display:block}
+.due-cta small{font-size:14px;opacity:.8}
+.due-cta i{font-style:normal;background:var(--band);color:var(--bink);border-radius:12px;padding:12px 16px;font-weight:700;flex:none}
+.recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.nf h2{font:600 28px/1.15 var(--serif)}
+.skel{height:14px;border-radius:7px;background:var(--soft);margin-top:12px}
+</style>
+  <main class="wrap" id="out" aria-live="polite"></main>
+</section>
+
+<style>
+.vh{background:var(--band);color:var(--bink);padding:calc(20px + env(safe-area-inset-top)) 0 18px}
+.vh h2{font:600 32px/1.05 var(--serif)}
+.vh p{font-size:14px;margin-top:6px;opacity:.8}
+.seg{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--bink);font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--bink);color:var(--band)}
+.prog{height:6px;background:var(--line);border-radius:3px;margin:18px 0 0;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.pc{font-size:13px;color:var(--mute);margin-top:6px}
+.card{margin-top:14px;background:var(--card);border:2px solid var(--ink);border-radius:24px;padding:26px 22px;min-height:min(58vh,460px);display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--band);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lvl{font-size:13px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.lvl em{font-style:normal;background:var(--hl);color:var(--ink);padding:1px 8px;border-radius:6px}
+.cw{font:600 clamp(38px,11vw,56px)/1.05 var(--serif);margin-top:auto;padding-top:24px;overflow-wrap:anywhere}
+.crow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.crow .ipa{margin:0}
+.card.f .cw{margin-top:8px;padding-top:0}
+.hint{margin-top:auto;padding-top:24px;color:var(--mute);font-size:15px;text-align:center}
+.back{margin-top:18px;border-top:1.5px dashed var(--line);padding-top:14px;display:grid;gap:10px}
+.back .zh{margin:0;font-size:22px}
+.cd{font:500 18px/1.4 var(--serif)}
+.cd span{font:italic 600 14px var(--serif);color:var(--acc);margin-right:6px}
+.open{font-size:14px;font-weight:600;color:var(--acc);min-height:40px;text-align:left}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.grade button{min-height:60px;border-radius:14px;border:2px solid var(--ink);font-weight:700;font-size:16px;display:grid;place-content:center;gap:1px}
+.grade small{font-weight:500;font-size:12px;opacity:.75}
+.grade [data-g=again]{color:var(--acc);border-color:var(--acc)}
+.grade [data-g=good]{background:var(--ink);color:var(--bg)}
+.done{text-align:center;padding:40px 10px}
+.done h3{font:600 28px/1.15 var(--serif)}
+.done p{margin-top:8px;color:var(--mute)}
+.done button{margin-top:18px;min-height:48px;padding:0 20px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600}
+</style>
+<section id="v-cards" class="view" hidden>
+  <header class="vh"><div class="wrap">
+    <h2>Flashcards</h2>
+    <p id="cstats"></p>
+    <div class="seg" id="seg">
+      <button data-mode="due" aria-pressed="true">Due now</button>
+      <button data-mode="new" aria-pressed="false">This week</button>
+      <button data-mode="all" aria-pressed="false">All words</button>
+    </div>
+  </div></header>
+  <div class="wrap">
+    <div class="prog"><i id="pbar"></i></div>
+    <p class="pc" id="pc"></p>
+    <div id="stage"></div>
+  </div>
+</section>
+
+<style>
+.tools{display:flex;gap:8px;margin:16px 0 6px}
+.tools input,.tools select{min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+.tools input{flex:1}
+#wlist li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.wopen{flex:1;text-align:left;padding:12px 0;min-height:56px;display:grid;gap:2px}
+.wopen b{font:600 20px/1.2 var(--serif)}
+.wopen span{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{display:flex;gap:3px;flex:none}
+.meter i{width:6px;height:16px;border-radius:2px;background:var(--line)}
+.meter i.f{background:var(--ink)}
+.del{width:44px;height:44px;display:grid;place-items:center;color:var(--acc);flex:none}
+.wfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 8px}
+.wfoot button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ink);font-weight:600}
+.sync{font-size:13px;color:var(--mute)}
+.credit{font-size:13px;color:var(--mute);margin:16px 0 24px}
+.empty{padding:30px 0;color:var(--mute)}
+</style>
+<section id="v-words" class="view" hidden>
+  <header class="vh"><div class="wrap">
+    <h2>My flashcards</h2>
+    <p id="wstats"></p>
+  </div></header>
+  <div class="wrap">
+    <div class="tools">
+      <input id="wf" type="search" placeholder="Filter my words" autocomplete="off" autocapitalize="off" aria-label="Filter my words">
+      <select id="ws" aria-label="Sort">
+        <option value="recent">Newest</option>
+        <option value="az">A–Z</option>
+        <option value="due">Due first</option>
+        <option value="hard">Hardest</option>
+      </select>
+    </div>
+    <ul id="wlist"></ul>
+    <div class="wfoot"><button id="bk" type="button">Back up</button><button id="rs" type="button">Restore</button><button id="copy" type="button">Copy list</button><input type="file" id="rf" accept="application/json,.json" hidden></div>
+    <p class="sync" id="sync"></p>
+    <p class="credit">Your flashcards are kept only on this phone. Tap Back up now and then and save the file to iCloud Drive, so you can restore them if you remove the app. Definitions from WordNet 3.1 © Princeton University. Pronunciations from the CMU Pronouncing Dictionary.</p>
+  </div>
+</section>
+
+<style>
+.tabs{-webkit-user-select:none;user-select:none;position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{width:100%;display:grid;justify-items:center;gap:3px;padding:9px 0 10px;min-height:62px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;position:relative}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs button[aria-current=page] svg{background:var(--band);color:var(--bink);border-radius:10px}
+.tabs svg{width:46px;height:28px;padding:3px 12px}
+.tabs b{position:absolute;top:5px;left:calc(50% + 10px);background:var(--acc);color:#fff;font-size:11px;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;padding:0 5px}
+.tabs b:empty{display:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:40;max-width:calc(100% - 32px);font-size:15px}
+.toast[hidden]{display:none}
+.toast button{min-height:40px;padding:0 12px;font-weight:700;color:var(--band)}
+</style>
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/></svg>Search</button>
+  <button type="button" data-v="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="6" width="14" height="14" rx="2.5"/><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17"/></svg>Flashcards<b id="badge"></b></button>
+  <button type="button" data-v="words"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20.3s-7.8-4.7-7.8-10.3A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.8 2.6c0 5.6-7.8 10.3-7.8 10.3z"/></svg>Saved</button>
+</nav>
+<div class="toast" id="toast" hidden role="status"><span id="tmsg"></span><button id="tbtn" type="button">Undo</button></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY = 864e5, IV = [0, 1, 3, 7, 16, 35, 90], NB = 40, LS = 'pocketdict.v1', LB = 'pocketdict.backup', LO = 'pocketdict.offline', DATA = 'pd-data-v1';
+const POSN = {n:'noun', v:'verb', a:'adjective', r:'adverb'};
+const posName = p => POSN[p] || p || '';
+const SPK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const XI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+let words = new Map(), pend = new Set();
+let db = null, uid = null, tts = null, sample = null, synced = false, mode = 'local';
+let wl = null, wlSet = null, wlP = null, exc = null, excP = null;
+const buckets = new Map();
+let cur = null, lastNF = ''; // current entry on screen {k, w, tpl}
+const LSH = 'pocketdict.hist';
+let hist = new Map();
+const aiCache = new Map(), tpls = new Map();
+const HEART = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20.3s-7.8-4.7-7.8-10.3A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.8 2.6c0 5.6-7.8 10.3-7.8 10.3z"/></svg>';
+const HEARTF = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20.3s-7.8-4.7-7.8-10.3A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.8 2.6c0 5.6-7.8 10.3-7.8 10.3z"/></svg>';
+const HM = '<svg class="hm" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.3s-7.8-4.7-7.8-10.3A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.8 2.6c0 5.6-7.8 10.3-7.8 10.3z"/></svg>';
+const fmtDate = ms => new Date(ms || Date.now()).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+
+const key = w => w.toLowerCase().replace(/[^a-z0-9]/g, c => '_' + c.charCodeAt(0).toString(16));
+function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+const norm = s => s.replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+
+/* ---------- storage (this phone only) ---------- */
+function loadLocal() {
+  try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); for (const r of o.w || []) if (r && r.w) words.set(key(r.w), r); } catch (e) {}
+}
+function saveLocal() {
+  try { localStorage.setItem(LS, JSON.stringify({w: [...words.values()]})); } catch (e) { toast('Couldn’t save. Your phone storage may be full.'); }
+}
+function push() { saveLocal(); }
+const lastBackup = () => { try { return +localStorage.getItem(LB) || 0; } catch (e) { return 0; } };
+const offlineReady = () => { try { return localStorage.getItem(LO) === String(NB); } catch (e) { return false; } };
+function setSync() {
+  const lb = lastBackup();
+  $('#sync').textContent = 'Saved on this iPhone · ' + (lb ? 'last backup ' + fmtDate(lb) : 'not backed up yet') + (offlineReady() ? ' · works offline' : '');
+}
+/* ---------- dictionary data ---------- */
+function bucket(n) {
+  if (buckets.has(n)) return buckets.get(n);
+  const p = fetch('d' + n + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  buckets.set(n, p); p.catch(() => buckets.delete(n));
+  return p;
+}
+const entryOf = lemma => bucket(fnv(lemma) % NB).then(b => (Object.prototype.hasOwnProperty.call(b, lemma) ? b[lemma] : null));
+function loadExc() {
+  if (!excP) { excP = fetch('exc.json').then(r => r.json()).then(j => (exc = j)); excP.catch(() => { excP = null; }); }
+  return excP;
+}
+function loadWL() {
+  if (wlP) return wlP;
+  wlP = (async () => {
+    const r = await fetch('words.json');
+    let txt;
+    const rd = r.body && r.body.getReader ? r.body.getReader() : null;
+    if (rd) {
+      const dec = new TextDecoder(); let got = 0; const parts = [];
+      for (;;) { const {done, value} = await rd.read(); if (done) break; got += value.length; parts.push(dec.decode(value, {stream: true})); $('#wls').textContent = 'Loading word list for suggestions · ' + (got / 1e6).toFixed(1) + ' MB'; }
+      parts.push(dec.decode()); txt = parts.join('');
+    } else txt = await r.text();
+    wl = JSON.parse(txt); wlSet = new Set(wl); $('#wls').textContent = '';
+    if (document.activeElement === $('#q')) suggest();
+    return wl;
+  })();
+  wlP.catch(() => { wlP = null; $('#wls').textContent = ''; });
+  return wlP;
+}
+const RULES = [['s',''],['ses','s'],['xes','x'],['zes','z'],['ches','ch'],['shes','sh'],['men','man'],['ies','y'],['es','e'],['es',''],['ied','y'],['ed','e'],['ed',''],['ing','e'],['ing',''],['ier','y'],['iest','y'],['er',''],['est',''],['er','e'],['est','e'],['ly',''],["'s",''],["s'",'s']];
+function cands(q) {
+  const c = [q, q.replace(/-/g, ' '), q.replace(/ /g, '-')];
+  if (exc && exc[q]) c.push(...exc[q]);
+  for (const [a, b] of RULES) if (q.endsWith(a) && q.length > a.length + 1) {
+    const s = q.slice(0, -a.length) + b; c.push(s);
+    if (!b && /([b-df-hj-np-tv-z])\1$/.test(s)) c.push(s.slice(0, -1));
+  }
+  return [...new Set(c)];
+}
+async function resolve(q) {
+  await loadExc().catch(() => {});
+  let netErr = false;
+  const e0 = await entryOf(q).catch(() => { netErr = true; return null; });
+  if (e0) return {lemma: q, e: e0};
+  if (netErr) return {err: true};
+  try { await Promise.race([loadWL(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+  let cs = cands(q).slice(1);
+  if (wlSet) cs = cs.filter(c => wlSet.has(c));
+  for (const c of cs) { const e = await entryOf(c).catch(() => null); if (e) return {lemma: c, e}; }
+  return null;
+}
+function lev(a, b) {
+  const m = a.length, n = b.length; let prev = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const row = [i]; let best = i; for (let j = 1; j <= n; j++) { row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (row[j] < best) best = row[j]; } if (best > 2) return 9; prev = row; }
+  return prev[n];
+}
+function near(q) {
+  if (!wl || !q) return [];
+  const res = [];
+  for (const w of wl) { if (w[0] !== q[0] || Math.abs(w.length - q.length) > 2 || w.includes(' ')) continue; const d = lev(q, w); if (d <= 2) res.push([d, w]); }
+  res.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length);
+  return res.slice(0, 6).map(x => x[1]);
+}
+
+/* ---------- saved words ---------- */
+function recFromEntry(lemma, e) {
+  const exS = e.s.find(s => s[2] && s[2].length);
+  return {w: e.h || lemma, d: e.s.slice(0, 3).map(s => [s[0], s[1]]), ex: exS ? exS[2][0] : '', ipa: e.i || ''};
+}
+function loadHist() {
+  try { for (const h of JSON.parse(localStorage.getItem(LSH) || '[]')) if (h && h.w) hist.set(key(h.w), h); } catch (e) {}
+  if (!hist.size) for (const r of words.values()) hist.set(key(r.w), {w: r.w, n: r.n || 1, last: r.last || r.at || 0});
+}
+function saveHist() { try { localStorage.setItem(LSH, JSON.stringify([...hist.values()].sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 200))); } catch (e) {} }
+function touchHist(w, count) { const k = key(w), h = hist.get(k); hist.set(k, {w, n: (h ? h.n || 1 : 0) + (count || !h ? 1 : 0), last: Date.now()}); saveHist(); }
+function addWord(rec) {
+  const k = key(rec.w); if (words.has(k)) return words.get(k);
+  const now = Date.now(), r = {...rec, at: now, box: 0, due: now, rv: 0};
+  if (!r.ai && aiCache.has(k)) r.ai = aiCache.get(k);
+  words.set(k, r); push(k); refresh();
+  return r;
+}
+function removeWord(k) {
+  const r = words.get(k); if (!r) return;
+  words.delete(k); push(k); refresh();
+  toast('Removed “' + r.w + '” from flashcards', () => { words.set(k, r); push(k); refresh(); });
+}
+function heartBtn(on) { return '<button class="heart" id="heart" type="button" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from flashcards' : 'Add to flashcards') + '">' + (on ? HEARTF : HEART) + '</button>'; }
+function savedLine(k) { const r = words.get(k); return r ? '<span class="mark">' + HM + 'In your flashcards</span> · ' + lvl(r.box || 0) : 'Tap the heart to add this word to your flashcards'; }
+function updateHeart() {
+  if (!cur) return;
+  const on = words.has(cur.k), b = $('#heart'), sl = $('#sline');
+  if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Remove from flashcards' : 'Add to flashcards'); b.innerHTML = on ? HEARTF : HEART; }
+  if (sl) sl.innerHTML = savedLine(cur.k);
+}
+function toggleHeart(btn) {
+  if (!cur) return;
+  const k = cur.k;
+  if (words.has(k)) removeWord(k);
+  else {
+    const r = {...cur.tpl}; if (aiCache.has(k)) r.ai = aiCache.get(k);
+    addWord(r); toast('Added “' + r.w + '” to flashcards');
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  }
+  updateHeart();
+}
+const isDue = (r, now) => (r.due || 0) <= now;
+const lvl = b => (b >= 5 ? 'Known' : b >= 3 ? 'Familiar' : b >= 1 ? 'Learning' : 'New');
+function fmtIn(ms) { const m = Math.round(ms / 6e4); if (m < 60) return Math.max(1, m) + ' min'; const h = Math.round(m / 60); if (h < 36) return h + ' h'; const d = Math.round(h / 24); return d + (d === 1 ? ' day' : ' days'); }
+
+/* ---------- toast ---------- */
+let tt = null, tUndo = null;
+function toast(msg, undo) {
+  $('#tmsg').textContent = msg; tUndo = undo; $('#tbtn').hidden = !undo; $('#toast').hidden = false;
+  clearTimeout(tt); tt = setTimeout(() => { $('#toast').hidden = true; tUndo = null; }, undo ? 5000 : 2200);
+}
+$('#tbtn').addEventListener('click', () => { if (tUndo) tUndo(); tUndo = null; $('#toast').hidden = true; });
+
+/* ---------- speech ---------- */
+async function say(text, btn) {
+  if (btn) btn.classList.add('on');
+  try {
+    if (!tts) throw 0;
+    await tts.speak(text, {language: 'en'});
+  } catch (e) {
+    if (e && e.code === 'not_granted') tts = null;
+    try { if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); await new Promise(r => { u.onend = r; u.onerror = r; setTimeout(r, 4000); }); } } catch (_) {}
+  }
+  if (btn) btn.classList.remove('on');
+}
+
+/* ---------- search view ---------- */
+const out = $('#out'), qi = $('#q'), sug = $('#sug');
+let sel = -1, lookSeq = 0;
+function suggest() {
+  const p = norm(qi.value); $('#qx').hidden = !qi.value; sel = -1;
+  if (!p) { sug.innerHTML = ''; return; }
+  if (!wl) loadWL();
+  const mine = [...words.values()].filter(r => r.w.toLowerCase().startsWith(p)).slice(0, 3).map(r => r.w.toLowerCase());
+  let list = [];
+  if (wl) {
+    let lo = 0, hi = wl.length; while (lo < hi) { const m = (lo + hi) >> 1; if (wl[m] < p) lo = m + 1; else hi = m; }
+    for (let i = lo; i < wl.length && list.length < 400 && wl[i].startsWith(p); i++) list.push(wl[i]);
+    list.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+  }
+  const all = [...new Set([...mine, ...list])].slice(0, 7);
+  sug.innerHTML = all.map(w => '<li><button type="button" data-look="' + esc(w) + '"><span>' + esc(w) + '</span>' + (words.has(key(w)) ? '<small>' + HM + 'saved</small>' : '') + '</button></li>').join('');
+}
+qi.addEventListener('input', suggest);
+qi.addEventListener('focus', () => { loadWL(); suggest(); });
+qi.addEventListener('keydown', e => {
+  const bs = [...sug.querySelectorAll('button')]; if (!bs.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('act', i === sel)); }
+  else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); lookup(bs[sel].dataset.look, true); }
+  else if (e.key === 'Escape') sug.innerHTML = '';
+});
+document.addEventListener('click', e => { if (!e.target.closest('.sbox')) sug.innerHTML = ''; });
+$('#sf').addEventListener('submit', e => { e.preventDefault(); if (norm(qi.value)) lookup(qi.value, true); });
+$('#qx').addEventListener('click', () => { qi.value = ''; suggest(); cur = null; renderHome(); qi.focus(); });
+
+async function lookup(raw, count) {
+  const q = norm(raw); if (!q) return;
+  const seq = ++lookSeq;
+  sug.innerHTML = ''; qi.value = raw.trim(); $('#qx').hidden = false; qi.blur();
+  if (current !== 'search') { try { history.replaceState(null, '', '#search'); } catch (e) {} show('search'); }
+  out.innerHTML = '<div class="skel" style="width:60%;height:38px"></div><div class="skel"></div><div class="skel" style="width:80%"></div>';
+  window.scrollTo(0, 0);
+  let r = null;
+  try { r = await resolve(q); } catch (e) { r = null; }
+  if (seq !== lookSeq) return;
+  if (r && r.err) { cur = null; out.innerHTML = '<div class="nf"><h2>Can’t reach the dictionary</h2><p class="muted" style="margin-top:10px">You’re offline and this part of the dictionary hasn’t been saved to your phone yet. Open the app once with internet and it downloads everything for offline use.</p></div>'; return; }
+  if (r) {
+    const tpl = recFromEntry(r.lemma, r.e);
+    touchHist(tpl.w, count);
+    cur = {k: key(tpl.w), w: tpl.w, tpl};
+    renderEntry(r.lemma, r.e, q);
+    alsoSee(q, r.lemma);
+  } else {
+    const k = key(q), saved = words.get(k), t = saved && saved.ai ? saved : tpls.get(k);
+    if (t) { touchHist(t.w, count); cur = {k: key(t.w), w: t.w, tpl: t}; renderAIOnly(t); return; }
+    cur = null; renderNF(q);
+  }
+}
+
+async function alsoSee(q, lemma) {
+  try { await Promise.race([loadWL(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+  if (!wlSet || !cur) return;
+  const k = cur.k, alt = cands(q).slice(1).filter(c => c !== lemma && c !== q && c.replace(/-/g, ' ') !== lemma && !c.includes(' ') && wlSet.has(c)).slice(0, 2);
+  const el = $('#sline');
+  if (!alt.length || !el || !cur || cur.k !== k || $('#alsosee')) return;
+  el.insertAdjacentHTML('afterend', '<p class="via" id="alsosee">Also try' + alt.map(w => '<button class="chip" data-look="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</p>');
+}
+function renderEntry(lemma, e, q) {
+  const head = e.h || lemma, groups = [];
+  for (const s of e.s) { let g = groups.find(g => g.p === s[0]); if (!g) groups.push(g = {p: s[0], s: []}); g.s.push(s); }
+  out.innerHTML = '<article>'
+    + '<div class="hwrow"><h2 class="hw">' + esc(head) + '</h2><div class="acts"><button class="spk" data-say="' + esc(head) + '" aria-label="Pronounce ' + esc(head) + '">' + SPK + '</button>' + heartBtn(words.has(cur.k)) + '</div></div>'
+    + (e.i ? '<p class="ipa">/' + esc(e.i) + '/</p>' : '')
+    + (lemma !== q && lemma !== q.replace(/-/g, ' ') ? '<p class="via">Showing <b>' + esc(head) + '</b>, the base form of “' + esc(q) + '”</p>' : '')
+    + '<p class="saved" id="sline">' + savedLine(cur.k) + '</p>'
+    + groups.map(g => '<section class="grp"><h3>' + esc(posName(g.p)) + ' <span>' + g.s.length + (g.s.length === 1 ? ' meaning' : ' meanings') + '</span></h3><ol>'
+      + g.s.map((s, i) => '<li' + (i >= 3 ? ' hidden' : '') + '><p class="def">' + esc(s[1]) + '</p>'
+        + s[2].map(x => '<p class="ex">' + esc(x) + '</p>').join('')
+        + (s[3].length ? '<p class="syn">' + s[3].map(w => '<button class="chip" data-look="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</p>' : '')
+        + '</li>').join('')
+      + '</ol>' + (g.s.length > 3 ? '<button class="more" type="button">Show all ' + g.s.length + ' ' + esc(posName(g.p)) + ' meanings</button>' : '') + '</section>').join('')
+    + '<section class="ai" id="ai"></section></article>';
+  renderAI();
+}
+function aiHTML(a) {
+  return (a.zh ? '<p class="zh" lang="zh-Hant">' + esc(a.zh) + '</p>' : '')
+    + (a.simple ? '<p class="simple">' + esc(a.simple) + '</p>' : '')
+    + (a.ex && a.ex.length ? '<ul>' + a.ex.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '')
+    + (a.tip ? '<p class="tip">' + esc(a.tip) + '</p>' : '')
+    + '<p class="by">Written by Claude</p>';
+}
+function renderAI() {
+  const box = $('#ai'); if (!box || !cur) return;
+  const r = words.get(cur.k), a = (r && r.ai) || aiCache.get(cur.k);
+  if (a) { box.hidden = false; box.innerHTML = '<h3>Simple explanation + 中文</h3>' + aiHTML(a); return; }
+  if (!sample) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = '<h3>Need it simpler?</h3><p class="muted" style="font-size:15px;margin-top:4px">Get a plain-English explanation, Chinese meaning and example sentences. If you heart the word, it goes on the flashcard too.</p><button class="aib" type="button" id="aib">Explain + 中文</button><div id="aio"></div>';
+}
+async function askAI(w, ctx) {
+  const prompt = 'You help an English learner whose first language is Traditional Chinese (Taiwan).\n'
+    + 'Explain this English word or phrase: ' + JSON.stringify(w) + '\n'
+    + (ctx ? 'Dictionary meanings for reference: ' + ctx + '\n' : '')
+    + 'Reply with only a JSON object with these keys:\n'
+    + '"real": true if it is a real English word, phrase, name or common slang, otherwise false;\n'
+    + '"word": the correctly spelled headword;\n"pos": its main part of speech in English (noun, verb, adjective, adverb, preposition, etc.);\n'
+    + '"zh": a short Traditional Chinese translation covering the most common meanings, separated by ；;\n'
+    + '"simple": one or two plain-English sentences explaining the meaning;\n'
+    + '"examples": an array of three short, natural example sentences;\n'
+    + '"tip": one short usage note (common collocations, formality, or a common mistake).';
+  let v;
+  if (typeof sample.json === 'function') v = await sample.json(prompt, {modelTier: 'quick'});
+  else { const r = await sample(prompt, {modelTier: 'quick'}); const t = r.text || ''; v = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); }
+  if (!v || typeof v !== 'object') throw new Error('bad');
+  const s = x => (typeof x === 'string' ? x.slice(0, 600) : '');
+  return {real: v.real !== false, word: s(v.word), pos: s(v.pos), zh: s(v.zh), simple: s(v.simple), ex: Array.isArray(v.examples) ? v.examples.filter(x => typeof x === 'string').slice(0, 3).map(s) : [], tip: s(v.tip)};
+}
+function aiErr(e, el) {
+  const c = e && e.code;
+  el.innerHTML = '<p class="tip">' + (c === 'not_granted' ? 'Claude explanations are turned off for this page.' : c === 'rate_limited' ? 'Too many requests just now — try again in a minute.' : 'Couldn’t get an explanation. Try again.') + '</p>';
+  if (c === 'not_granted') sample = null;
+}
+out.addEventListener('click', async e => {
+  const more = e.target.closest('.more');
+  const hb = e.target.closest('#heart');
+  if (hb) { toggleHeart(hb); return; }
+  if (e.target.closest('#clrh')) { const old = new Map(hist); hist.clear(); saveHist(); renderHome(); toast('History cleared', () => { hist = old; saveHist(); renderHome(); }); return; }
+  if (more) { more.previousElementSibling.querySelectorAll('li[hidden]').forEach(li => (li.hidden = false)); more.remove(); return; }
+  const aib = e.target.closest('#aib');
+  if (aib && cur && sample) {
+    const k = cur.k, base = words.get(k) || cur.tpl;
+    aib.disabled = true; aib.textContent = 'Asking Claude…';
+    try {
+      const a = await askAI(base.w, (base.d || []).map(d => posName(d[0]) + ': ' + d[1]).join(' | '));
+      const ai = {zh: a.zh, simple: a.simple, ex: a.ex, tip: a.tip};
+      aiCache.set(k, ai);
+      const r2 = words.get(k); if (r2) { words.set(k, {...r2, ai}); push(k); }
+      if (cur && cur.k === k) renderAI();
+    } catch (err) { aib.disabled = false; aib.textContent = 'Explain + 中文'; const o = $('#aio'); if (o) aiErr(err, o); }
+    return;
+  }
+  const nfb = e.target.closest('#nfai');
+  if (nfb && sample) {
+    const q = nfb.dataset.q, o = $('#nfo'); nfb.disabled = true; nfb.textContent = 'Asking Claude…';
+    try {
+      const a = await askAI(q, '');
+      nfb.remove();
+      if (!a.real) { o.innerHTML = '<p class="tip">Claude doesn’t recognise “' + esc(q) + '” as English. Check the spelling.</p>'; return; }
+      const head = a.word || q, ai = {zh: a.zh, simple: a.simple, ex: a.ex, tip: a.tip};
+      const tpl = {w: head, d: [[a.pos || '', a.simple]], ex: a.ex[0] || '', ipa: '', ai, src: 'ai'};
+      tpls.set(key(head), tpl); tpls.set(key(q), tpl); aiCache.set(key(head), ai); touchHist(head, true);
+      cur = {k: key(head), w: head, tpl};
+      renderAIOnly(tpl);
+    } catch (err) { nfb.disabled = false; nfb.textContent = 'Ask Claude'; aiErr(err, o); }
+  }
+});
+function renderAIOnly(r) {
+  out.innerHTML = '<article><div class="hwrow"><h2 class="hw">' + esc(r.w) + '</h2><div class="acts"><button class="spk" data-say="' + esc(r.w) + '" aria-label="Pronounce">' + SPK + '</button>' + heartBtn(words.has(cur.k)) + '</div></div>'
+    + (r.d && r.d[0] && r.d[0][0] ? '<p class="ipa"><i>' + esc(posName(r.d[0][0])) + '</i></p>' : '')
+    + '<p class="saved" id="sline">' + savedLine(cur.k) + '</p><p class="via">Not in the offline dictionary, so this is Claude’s explanation.</p>'
+    + '<section class="ai" id="ai"><h3>Explanation + 中文</h3>' + aiHTML(r.ai) + '</section></article>';
+}
+function renderNF(q) {
+  lastNF = q;
+  const sugg = near(q);
+  out.innerHTML = '<div class="nf"><h2>No entry for “' + esc(q) + '”</h2>'
+    + (sugg.length ? '<p class="muted" style="margin-top:12px">Did you mean</p><div class="recent">' + sugg.map(w => '<button class="chip" data-look="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div>' : '<p class="muted" style="margin-top:10px">Check the spelling, or try the base form (for example “go” for “went”).</p>')
+    + (sample ? '<div class="ai"><h3>Slang, a name, or a small word like “the”?</h3><p class="muted" style="font-size:15px;margin-top:4px">The offline dictionary covers nouns, verbs, adjectives and adverbs. Claude can explain anything else.</p><button class="aib" id="nfai" type="button" data-q="' + esc(q) + '">Ask Claude</button><div id="nfo"></div></div>' : '')
+    + '</div>';
+  if (!wl) loadWL().then(() => { if (!cur && $('.nf') && lookSeq) { const s2 = near(q); if (s2.length && !sugg.length) renderNF(q); } }).catch(() => {});
+}
+function renderHome() {
+  if (cur || $('.nf') || $('.skel')) return;
+  const now = Date.now(), all = [...words.values()];
+  const due = all.filter(r => isDue(r, now)).length;
+  const recent = [...hist.values()].sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 15);
+  out.innerHTML = '<div class="home">'
+    + (due ? '<button type="button" class="due-cta" data-v="cards"><span><b>' + due + '</b><small>' + (due === 1 ? 'word is' : 'words are') + ' ready to review</small></span><i>Review</i></button>' : '')
+    + (recent.length ? '<h2>Recently looked up</h2><div class="recent">' + recent.map(h => '<button class="chip" data-look="' + esc(h.w) + '" data-nocount>' + (words.has(key(h.w)) ? HM : '') + esc(h.w) + '</button>').join('') + '</div><button class="more" type="button" id="clrh">Clear history</button>'
+      : '<h2>Start with any word</h2><p class="muted" style="margin-top:6px">Look words up freely. Tap the heart on the ones you want to learn and they become flashcards.</p><div class="recent">' + ['resilient', 'meticulous', 'ambiguous', 'leverage', 'compliance'].map(w => '<button class="chip" data-look="' + w + '">' + w + '</button>').join('') + '</div>')
+    + '</div>';
+}
+
+/* ---------- global taps ---------- */
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-say]');
+  if (s) { e.stopPropagation(); say(s.dataset.say, s); return; }
+  const l = e.target.closest('[data-look]');
+  if (l) { e.preventDefault(); lookup(l.dataset.look, !('nocount' in l.dataset)); }
+});
+
+/* ---------- flashcards ---------- */
+let sess = null;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function build(m) {
+  const now = Date.now(); let ks = [...words.keys()];
+  if (m === 'due') ks = ks.filter(k => isDue(words.get(k), now)).sort((a, b) => (words.get(a).due || 0) - (words.get(b).due || 0));
+  else if (m === 'new') ks = shuffle(ks.filter(k => now - (words.get(k).at || 0) < 7 * DAY));
+  else ks = shuffle(ks);
+  sess = {m, q: ks, done: 0, total: ks.length, flip: false};
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  renderCard();
+}
+$('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) build(b.dataset.mode); });
+function nextIv(r, g) { const b = r.box || 0; return g === 'again' ? 6e5 : g === 'hard' ? DAY : IV[Math.min(6, b + 1)] * DAY; }
+function renderCard() {
+  const st = $('#stage');
+  while (sess && sess.q.length && !words.has(sess.q[0])) { sess.q.shift(); sess.total = Math.max(sess.done, sess.total - 1); }
+  const pct = sess && sess.total ? Math.round(sess.done / sess.total * 100) : 0;
+  $('#pbar').style.width = pct + '%';
+  $('#pc').textContent = sess && sess.total ? sess.done + ' of ' + sess.total + ' done' : '';
+  if (!sess || !sess.q.length) {
+    const now = Date.now(), all = [...words.values()];
+    const fut = all.filter(r => !isDue(r, now)).map(r => r.due).sort((a, b) => a - b)[0];
+    st.innerHTML = '<div class="done">'
+      + (!all.length ? '<h3>No cards yet</h3><p>Tap the heart on any word you look up and it lands here.</p><button type="button" data-go="search">Look up a word</button>'
+        : sess && sess.done ? '<h3>Nice work — ' + sess.done + (sess.done === 1 ? ' card' : ' cards') + ' reviewed</h3><p>' + (fut ? 'Next card is due in ' + fmtIn(fut - now) + '.' : '') + '</p><button type="button" data-mode="all">Practice all words anyway</button>'
+        : '<h3>All caught up</h3><p>' + (sess && sess.m !== 'due' ? 'No words in this group yet.' : fut ? 'Next card is due in ' + fmtIn(fut - now) + '.' : '') + '</p><button type="button" data-mode="all">Practice all ' + all.length + ' words</button>')
+      + '</div>';
+    return;
+  }
+  const r = words.get(sess.q[0]), f = sess.flip, a = r.ai || {};
+  st.innerHTML = '<div class="card' + (f ? ' f' : '') + '" id="card" role="button" tabindex="0" aria-label="Flip card">'
+    + '<p class="lvl"><em>' + lvl(r.box || 0) + '</em><span>Added ' + esc(fmtDate(r.at)) + '</span></p>'
+    + '<h3 class="cw">' + esc(r.w) + '</h3>'
+    + '<div class="crow"><button class="spk" data-say="' + esc(r.w) + '" aria-label="Pronounce">' + SPK + '</button>' + (r.ipa ? '<p class="ipa">/' + esc(r.ipa) + '/</p>' : '') + '</div>'
+    + (f ? '<div class="back">' + (a.zh ? '<p class="zh" lang="zh-Hant">' + esc(a.zh) + '</p>' : '')
+        + (r.d || []).map(d => '<p class="cd">' + (d[0] ? '<span>' + esc(posName(d[0])) + '</span>' : '') + esc(d[1]) + '</p>').join('')
+        + (r.ex ? '<p class="ex">' + esc(r.ex) + '</p>' : '')
+        + '<button class="open" type="button" data-look="' + esc(r.w) + '" data-nocount>Open full entry</button></div>'
+      : '<p class="hint">Say it, then tap to see the meaning</p>')
+    + '</div>'
+    + (f ? '<div class="grade">' + [['again', 'Again'], ['hard', 'Hard'], ['good', 'Got it']].map(([g, t]) => '<button type="button" data-g="' + g + '">' + t + '<small>' + fmtIn(nextIv(r, g)) + '</small></button>').join('') + '</div>' : '');
+}
+function grade(g) {
+  if (!sess || !sess.q.length) return;
+  const k = sess.q.shift(), r0 = words.get(k); if (!r0) { renderCard(); return; }
+  const now = Date.now(), r = {...r0, rv: (r0.rv || 0) + 1, seen: now};
+  if (g === 'again') { r.box = 0; r.due = now + 6e5; sess.q.push(k); }
+  else if (g === 'hard') { r.box = Math.max(1, r.box || 0); r.due = now + DAY; sess.done++; }
+  else { r.box = Math.min(6, (r.box || 0) + 1); r.due = now + IV[r.box] * DAY; sess.done++; }
+  words.set(k, r); sess.flip = false; push(k); renderCard(); counts();
+}
+$('#stage').addEventListener('click', e => {
+  if (e.target.closest('[data-say],[data-look]')) return;
+  const g = e.target.closest('[data-g]'); if (g) { grade(g.dataset.g); return; }
+  const m = e.target.closest('[data-mode]'); if (m) { build(m.dataset.mode); return; }
+  const gs = e.target.closest('[data-go]'); if (gs) { go('search'); setTimeout(() => qi.focus(), 50); return; }
+  if (e.target.closest('#card') && sess && !sess.flip) { sess.flip = true; renderCard(); }
+});
+document.addEventListener('keydown', e => {
+  if (current !== 'cards' || e.target.matches('input,select,textarea')) return;
+  if ((e.key === ' ' || e.key === 'Enter') && sess && !sess.flip && sess.q.length) { e.preventDefault(); sess.flip = true; renderCard(); }
+  else if (sess && sess.flip && ['1', '2', '3'].includes(e.key)) grade(['again', 'hard', 'good'][+e.key - 1]);
+});
+
+/* ---------- my words ---------- */
+function renderWords() {
+  const f = norm($('#wf').value), s = $('#ws').value, now = Date.now();
+  let all = [...words.entries()];
+  if (f) all = all.filter(([, r]) => r.w.toLowerCase().includes(f) || (r.ai && r.ai.zh && r.ai.zh.includes(f)));
+  const cmp = {recent: (a, b) => (b[1].at || 0) - (a[1].at || 0), az: (a, b) => a[1].w.localeCompare(b[1].w), due: (a, b) => (a[1].due || 0) - (b[1].due || 0), hard: (a, b) => (a[1].box || 0) - (b[1].box || 0) || (b[1].at || 0) - (a[1].at || 0)}[s];
+  all.sort(cmp);
+  $('#wlist').innerHTML = all.length ? all.map(([k, r]) => {
+    const d = r.ai && r.ai.zh ? r.ai.zh : r.d && r.d[0] ? r.d[0][1] : '';
+    const lv = Math.min(5, r.box || 0);
+    return '<li><button class="wopen" type="button" data-look="' + esc(r.w) + '" data-nocount><b>' + esc(r.w) + '</b><span>' + esc(d) + '</span></button>'
+      + '<span class="meter" title="' + lvl(r.box || 0) + '" aria-label="' + lvl(r.box || 0) + '">' + [0, 1, 2, 3, 4].map(i => '<i' + (i < lv ? ' class="f"' : '') + '></i>').join('') + '</span>'
+      + '<button class="del" type="button" data-del="' + esc(k) + '" aria-label="Remove ' + esc(r.w) + ' from flashcards">' + HEARTF + '</button></li>';
+  }).join('') : '<li class="empty">' + (words.size ? 'No saved words match.' : 'Tap the heart on a word and it appears here.') + '</li>';
+}
+$('#wf').addEventListener('input', renderWords);
+$('#ws').addEventListener('change', renderWords);
+$('#wlist').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) removeWord(d.dataset.del); });
+$('#copy').addEventListener('click', async () => {
+  const txt = [...words.values()].sort((a, b) => a.w.localeCompare(b.w)).map(r => r.w + ' — ' + (r.ai && r.ai.zh ? r.ai.zh + ' — ' : '') + (r.d && r.d[0] ? r.d[0][1] : '')).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Copied ' + words.size + ' words'); } catch (e) { toast('Copy isn’t allowed here'); }
+});
+
+/* ---------- counts + routing ---------- */
+function counts() {
+  const now = Date.now(), all = [...words.values()];
+  const due = all.filter(r => isDue(r, now)).length, known = all.filter(r => (r.box || 0) >= 5).length, learning = all.length - known;
+  $('#badge').textContent = due ? String(due) : '';
+  $('#cstats').textContent = all.length ? due + ' due now · ' + learning + ' learning · ' + known + ' known' : 'Your deck fills up as you look words up';
+  $('#wstats').textContent = all.length + (all.length === 1 ? ' word saved' : ' words saved') + (known ? ' · ' + known + ' known' : '');
+}
+let current = 'search';
+function refresh() {
+  counts();
+  if (current === 'words') renderWords();
+  if (current === 'search') { renderHome(); updateHeart(); }
+  if (current === 'cards' && sess && !sess.q.length) renderCard();
+}
+function show(v) {
+  current = v;
+  for (const n of ['search', 'cards', 'words']) $('#v-' + n).hidden = n !== v;
+  document.querySelectorAll('.tabs button').forEach(a => (a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  if (v === 'cards' && (!sess || !sess.q.length)) build(sess && sess.m !== 'due' && sess.q.length ? sess.m : 'due');
+  if (v === 'words') renderWords();
+  if (v === 'search') renderHome();
+  counts();
+}
+function route() { const h = location.hash.slice(1); show(['search', 'cards', 'words'].includes(h) ? h : 'search'); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+function go(v) {
+  if (v === 'search' && current === 'search') { cur = null; qi.value = ''; suggest(); renderHome(); }
+  show(v); window.scrollTo(0, 0);
+  try { history.replaceState(null, '', '#' + v); } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-v]'); if (!a) return;
+  e.preventDefault(); go(a.dataset.v);
+});
+
+function localDate() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+$('#bk').addEventListener('click', async () => {
+  const data = JSON.stringify({app: 'pocket-dictionary', v: 1, at: Date.now(), words: [...words.values()], hist: [...hist.values()]});
+  const name = 'pocket-dictionary-backup-' + localDate() + '.json';
+  const file = new File([data], name, {type: 'application/json'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file]});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+    try { localStorage.setItem(LB, String(Date.now())); } catch (e) {}
+    setSync(); toast('Backup made: ' + words.size + ' words');
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Backup didn’t finish. Try again.'); }
+});
+$('#rs').addEventListener('click', () => $('#rf').click());
+function clean(r) {
+  const str = x => (typeof x === 'string' ? x.slice(0, 1000) : '');
+  const o = {w: str(r.w), d: Array.isArray(r.d) ? r.d.filter(Array.isArray).slice(0, 3).map(x => [str(x[0]), str(x[1])]) : [], ex: str(r.ex), ipa: str(r.ipa), at: +r.at || Date.now(), box: Math.min(6, Math.max(0, +r.box || 0)), due: +r.due || Date.now(), rv: +r.rv || 0};
+  if (r.ai && typeof r.ai === 'object') o.ai = {zh: str(r.ai.zh), simple: str(r.ai.simple), ex: Array.isArray(r.ai.ex) ? r.ai.ex.map(str).slice(0, 3) : [], tip: str(r.ai.tip)};
+  return o;
+}
+$('#rf').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.words)) throw 0;
+    let added = 0;
+    for (const r of o.words) {
+      if (!r || typeof r.w !== 'string' || !r.w) continue;
+      const k = key(r.w), had = words.get(k);
+      if (!had) { added++; words.set(k, clean(r)); } else if ((+r.rv || 0) > (had.rv || 0)) words.set(k, clean(r));
+    }
+    for (const h of o.hist || []) if (h && typeof h.w === 'string' && h.w && !hist.has(key(h.w))) hist.set(key(h.w), {w: h.w.slice(0, 200), n: +h.n || 1, last: +h.last || 0});
+    saveLocal(); saveHist(); refresh();
+    toast(added ? 'Restored ' + added + (added === 1 ? ' word' : ' words') : 'Everything in that backup was already here');
+  } catch (err) { toast('That file isn’t a Pocket Dictionary backup'); }
+});
+async function makeOffline() {
+  if (!('serviceWorker' in navigator) || !window.caches) return;
+  try { await navigator.serviceWorker.register('sw.js'); } catch (e) { return; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (offlineReady()) { setSync(); return; }
+  const el = $('#offl'), files = ['words.json', 'exc.json'];
+  for (let i = 0; i < NB; i++) files.push('d' + i + '.json');
+  try {
+    const c = await caches.open(DATA);
+    for (let i = 0; i < files.length; i++) {
+      const u = new URL(files[i], location.href).href;
+      if (!(await c.match(u))) { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); await c.put(u, r); }
+      el.textContent = 'Saving the dictionary to your phone for offline use · ' + Math.round((i + 1) / files.length * 100) + '%';
+    }
+    try { localStorage.setItem(LO, String(NB)); } catch (e) {}
+    el.textContent = 'Dictionary saved. It now works offline.';
+    setTimeout(() => { el.textContent = ''; }, 4000);
+    setSync();
+  } catch (e) { el.textContent = 'Offline download paused. It continues next time you open the app with internet.'; }
+}
+
+loadLocal();
+loadHist();
+setSync();
+route();
+setTimeout(makeOffline, 2500);
+loadExc().catch(() => {});
+setTimeout(() => loadWL().catch(() => {}), 1200);
+}
+</script>
+</body>
+</html>
