@@ -1,6 +1,6 @@
 // Pocket Dictionary service worker: keeps the app and dictionary on the phone for offline use.
-const SHELL = 'pd-shell-v1';
-const DATA = 'pd-data-v1';
+const SHELL = 'pd-shell-v2';
+const DATA = 'pd-data-v2';
 const SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

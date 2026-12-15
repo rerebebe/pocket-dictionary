@@ -58,11 +58,11 @@ svg{display:block}
   <header class="band">
     <div class="wrap">
       <h1>Pocket Dictionary</h1>
-      <p class="sub">147,478 English words · tap the heart to make a flashcard</p>
+      <p class="sub">Search in English or 中文 · tap the heart to make a flashcard</p>
       <div class="sbox">
         <form class="sform" id="sf" role="search">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/></svg>
-          <input id="q" type="search" placeholder="Look up a word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Look up a word">
+          <input id="q" type="search" placeholder="English or 中文" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Look up a word">
           <button type="button" class="clear" id="qx" aria-label="Clear" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <button class="go" type="submit">Search</button>
         </form>
@@ -86,6 +86,16 @@ svg{display:block}
 .hm{display:inline-block;vertical-align:-2px;color:var(--acc);margin-right:4px}
 .ipa{font-size:18px;color:var(--mute);margin-top:6px;font-family:"Lucida Grande","Segoe UI",var(--sans)}
 .via{margin-top:10px;font-size:15px;color:var(--mute)}
+.zhm{margin-top:12px;font-size:18px;line-height:1.5;background:var(--soft);border-radius:12px;padding:10px 14px}
+.zq{font-size:13px;color:var(--mute);font-weight:600}
+.zl{margin-top:10px;border-top:2px solid var(--ink)}
+.zl li{border-bottom:1px solid var(--line)}
+.zrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;width:100%;text-align:left;padding:12px 0;min-height:52px}
+.zrow b{font:600 20px/1.2 var(--serif)}
+.zrow span{color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zh3{font:600 15px var(--sans);color:var(--mute);margin-top:26px}
+.zres section{margin-top:12px}
+.zres section .zl{border-top-width:1px;margin-top:6px}
 .via .chip{min-height:32px;font-size:15px;margin-left:4px;color:var(--ink)}
 .saved{margin-top:12px;font-size:14px;color:var(--mute)}
 .mark{background:var(--hl);color:var(--ink);padding:2px 8px;border-radius:6px;font-weight:600}
@@ -144,7 +154,7 @@ svg{display:block}
 .card.f .cw{margin-top:8px;padding-top:0}
 .hint{margin-top:auto;padding-top:24px;color:var(--mute);font-size:15px;text-align:center}
 .back{margin-top:18px;border-top:1.5px dashed var(--line);padding-top:14px;display:grid;gap:10px}
-.back .zh{margin:0;font-size:22px}
+.back .zh{margin:0;font-size:19px;line-height:1.45}
 .cd{font:500 18px/1.4 var(--serif)}
 .cd span{font:italic 600 14px var(--serif);color:var(--acc);margin-right:6px}
 .open{font-size:14px;font-weight:600;color:var(--acc);min-height:40px;text-align:left}
@@ -211,7 +221,7 @@ svg{display:block}
     <ul id="wlist"></ul>
     <div class="wfoot"><button id="bk" type="button">Back up</button><button id="rs" type="button">Restore</button><button id="copy" type="button">Copy list</button><input type="file" id="rf" accept="application/json,.json" hidden></div>
     <p class="sync" id="sync"></p>
-    <p class="credit">Your flashcards are kept only on this phone. Tap Back up now and then and save the file to iCloud Drive, so you can restore them if you remove the app. Definitions from WordNet 3.1 © Princeton University. Pronunciations from the CMU Pronouncing Dictionary.</p>
+    <p class="credit">Your flashcards are kept only on this phone. Tap Back up now and then and save the file to iCloud Drive, so you can restore them if you remove the app. Definitions from WordNet 3.1 © Princeton University. Pronunciations from the CMU Pronouncing Dictionary. Chinese meanings from ECDICT, converted to Traditional Chinese with OpenCC.</p>
   </div>
 </section>
 
@@ -238,7 +248,7 @@ svg{display:block}
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DAY = 864e5, IV = [0, 1, 3, 7, 16, 35, 90], NB = 40, LS = 'pocketdict.v1', LB = 'pocketdict.backup', LO = 'pocketdict.offline', DATA = 'pd-data-v1';
+const DAY = 864e5, IV = [0, 1, 3, 7, 16, 35, 90], NB = 40, LS = 'pocketdict.v1', LB = 'pocketdict.backup', LO = 'pocketdict.offline2', DATA = 'pd-data-v2';
 const POSN = {n:'noun', v:'verb', a:'adjective', r:'adverb'};
 const posName = p => POSN[p] || p || '';
 const SPK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
@@ -281,6 +291,19 @@ function bucket(n) {
   const p = fetch('d' + n + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   buckets.set(n, p); p.catch(() => buckets.delete(n));
   return p;
+}
+const hasCJK = s => /[\u3400-\u9fff]/.test(s);
+const zbuckets = new Map();
+function zbucket(n) {
+  if (zbuckets.has(n)) return zbuckets.get(n);
+  const p = fetch('z' + n + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  zbuckets.set(n, p); p.catch(() => zbuckets.delete(n));
+  return p;
+}
+async function zhMatches(q, n) {
+  const b = await zbucket(fnv(q[0]) % NB), own = Object.prototype.hasOwnProperty;
+  const pre = Object.keys(b).filter(t => t !== q && t.startsWith(q)).sort((a, c) => a.length - c.length || b[c].length - b[a].length);
+  return {b, terms: (own.call(b, q) ? [q] : []).concat(pre).slice(0, n)};
 }
 const entryOf = lemma => bucket(fnv(lemma) % NB).then(b => (Object.prototype.hasOwnProperty.call(b, lemma) ? b[lemma] : null));
 function loadExc() {
@@ -343,7 +366,7 @@ function near(q) {
 /* ---------- saved words ---------- */
 function recFromEntry(lemma, e) {
   const exS = e.s.find(s => s[2] && s[2].length);
-  return {w: e.h || lemma, d: e.s.slice(0, 3).map(s => [s[0], s[1]]), ex: exS ? exS[2][0] : '', ipa: e.i || ''};
+  return {w: e.h || lemma, d: e.s.slice(0, 3).map(s => [s[0], s[1]]), ex: exS ? exS[2][0] : '', ipa: e.i || '', zh: e.z || ''};
 }
 function loadHist() {
   try { for (const h of JSON.parse(localStorage.getItem(LSH) || '[]')) if (h && h.w) hist.set(key(h.w), h); } catch (e) {}
@@ -410,9 +433,18 @@ async function say(text, btn) {
 /* ---------- search view ---------- */
 const out = $('#out'), qi = $('#q'), sug = $('#sug');
 let sel = -1, lookSeq = 0;
+let sugSeq = 0;
 function suggest() {
   const p = norm(qi.value); $('#qx').hidden = !qi.value; sel = -1;
+  const sq = ++sugSeq;
   if (!p) { sug.innerHTML = ''; return; }
+  if (hasCJK(p)) {
+    zhMatches(p, 7).then(({b, terms}) => {
+      if (sq !== sugSeq) return;
+      sug.innerHTML = terms.map(t => '<li><button type="button" data-look="' + esc(t) + '"><span>' + esc(t) + '</span><small>' + esc(b[t].slice(0, 2).map(x => x[0]).join(', ')) + '</small></button></li>').join('');
+    }).catch(() => { if (sq === sugSeq) sug.innerHTML = ''; });
+    return;
+  }
   if (!wl) loadWL();
   const mine = [...words.values()].filter(r => r.w.toLowerCase().startsWith(p)).slice(0, 3).map(r => r.w.toLowerCase());
   let list = [];
@@ -443,12 +475,15 @@ async function lookup(raw, count) {
   if (current !== 'search') { try { history.replaceState(null, '', '#search'); } catch (e) {} show('search'); }
   out.innerHTML = '<div class="skel" style="width:60%;height:38px"></div><div class="skel"></div><div class="skel" style="width:80%"></div>';
   window.scrollTo(0, 0);
+  if (hasCJK(q)) { await zhLookup(q, seq); return; }
   let r = null;
   try { r = await resolve(q); } catch (e) { r = null; }
   if (seq !== lookSeq) return;
   if (r && r.err) { cur = null; out.innerHTML = '<div class="nf"><h2>Can’t reach the dictionary</h2><p class="muted" style="margin-top:10px">You’re offline and this part of the dictionary hasn’t been saved to your phone yet. Open the app once with internet and it downloads everything for offline use.</p></div>'; return; }
   if (r) {
     const tpl = recFromEntry(r.lemma, r.e);
+    const sv = words.get(key(tpl.w));
+    if (sv && sv.zh === undefined) { words.set(key(tpl.w), {...sv, zh: tpl.zh}); saveLocal(); }
     touchHist(tpl.w, count);
     cur = {k: key(tpl.w), w: tpl.w, tpl};
     renderEntry(r.lemma, r.e, q);
@@ -460,6 +495,25 @@ async function lookup(raw, count) {
   }
 }
 
+const OFFLINE_MSG = '<div class="nf"><h2>Can’t reach the dictionary</h2><p class="muted" style="margin-top:10px">You’re offline and this part of the dictionary hasn’t been saved to your phone yet. Open the app once with internet and it downloads everything for offline use.</p></div>';
+const zrow = ([w, z]) => '<li><button type="button" class="zrow" data-look="' + esc(w) + '"><b>' + esc(w) + '</b><span lang="zh-Hant">' + esc(z) + '</span>' + (words.has(key(w)) ? HM : '<i></i>') + '</button></li>';
+async function zhLookup(q, seq) {
+  let m;
+  try { m = await zhMatches(q, 8); } catch (e) { if (seq === lookSeq) { cur = null; out.innerHTML = OFFLINE_MSG; } return; }
+  if (seq !== lookSeq) return;
+  cur = null;
+  const {b, terms} = m;
+  if (!terms.length) {
+    out.innerHTML = '<div class="nf"><h2 lang="zh-Hant">找不到「' + esc(q) + '」</h2><p class="muted" style="margin-top:10px">Try a shorter word, for example 「堅持」 instead of 「堅持到底」.</p></div>';
+    return;
+  }
+  touchHist(q, true);
+  const exact = terms[0] === q, rest = (exact ? terms.slice(1) : terms).slice(0, 6);
+  out.innerHTML = '<div class="zres"><p class="zq">中文 → English</p><h2 class="hw" lang="zh-Hant">' + esc(q) + '</h2>'
+    + (exact ? '<ul class="zl">' + b[q].map(zrow).join('') + '</ul>' : '<p class="muted" style="margin-top:8px">No exact match. Words that start with 「' + esc(q) + '」:</p>')
+    + (rest.length ? (exact ? '<h3 class="zh3">More with 「' + esc(q) + '」</h3>' : '') + rest.map(t => '<section><button class="chip" type="button" data-look="' + esc(t) + '" lang="zh-Hant">' + esc(t) + '</button><ul class="zl">' + b[t].slice(0, 3).map(zrow).join('') + '</ul></section>').join('') : '')
+    + '</div>';
+}
 async function alsoSee(q, lemma) {
   try { await Promise.race([loadWL(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
   if (!wlSet || !cur) return;
@@ -474,6 +528,8 @@ function renderEntry(lemma, e, q) {
   out.innerHTML = '<article>'
     + '<div class="hwrow"><h2 class="hw">' + esc(head) + '</h2><div class="acts"><button class="spk" data-say="' + esc(head) + '" aria-label="Pronounce ' + esc(head) + '">' + SPK + '</button>' + heartBtn(words.has(cur.k)) + '</div></div>'
     + (e.i ? '<p class="ipa">/' + esc(e.i) + '/</p>' : '')
+    + (e.z ? '<p class="zhm" lang="zh-Hant">' + esc(e.z) + '</p>' : '')
+    + (!e.s.length ? '<p class="via">This word has a Chinese meaning only. The English dictionary covers nouns, verbs, adjectives and adverbs.</p>' : '')
     + (lemma !== q && lemma !== q.replace(/-/g, ' ') ? '<p class="via">Showing <b>' + esc(head) + '</b>, the base form of “' + esc(q) + '”</p>' : '')
     + '<p class="saved" id="sline">' + savedLine(cur.k) + '</p>'
     + groups.map(g => '<section class="grp"><h3>' + esc(posName(g.p)) + ' <span>' + g.s.length + (g.s.length === 1 ? ' meaning' : ' meanings') + '</span></h3><ol>'
@@ -580,7 +636,7 @@ function renderHome() {
   out.innerHTML = '<div class="home">'
     + (due ? '<button type="button" class="due-cta" data-v="cards"><span><b>' + due + '</b><small>' + (due === 1 ? 'word is' : 'words are') + ' ready to review</small></span><i>Review</i></button>' : '')
     + (recent.length ? '<h2>Recently looked up</h2><div class="recent">' + recent.map(h => '<button class="chip" data-look="' + esc(h.w) + '" data-nocount>' + (words.has(key(h.w)) ? HM : '') + esc(h.w) + '</button>').join('') + '</div><button class="more" type="button" id="clrh">Clear history</button>'
-      : '<h2>Start with any word</h2><p class="muted" style="margin-top:6px">Look words up freely. Tap the heart on the ones you want to learn and they become flashcards.</p><div class="recent">' + ['resilient', 'meticulous', 'ambiguous', 'leverage', 'compliance'].map(w => '<button class="chip" data-look="' + w + '">' + w + '</button>').join('') + '</div>')
+      : '<h2>Start with any word</h2><p class="muted" style="margin-top:6px">Look words up freely. Tap the heart on the ones you want to learn and they become flashcards.</p><div class="recent">' + ['resilient', 'meticulous', '堅持', 'leverage', '機會'].map(w => '<button class="chip" data-look="' + w + '">' + w + '</button>').join('') + '</div>')
     + '</div>';
 }
 
@@ -622,12 +678,13 @@ function renderCard() {
       + '</div>';
     return;
   }
-  const r = words.get(sess.q[0]), f = sess.flip, a = r.ai || {};
+  const r = words.get(sess.q[0]), f = sess.flip, a = r.ai || {}, zh = r.zh || a.zh;
+  if (r.zh === undefined) fillZh([sess.q[0]]);
   st.innerHTML = '<div class="card' + (f ? ' f' : '') + '" id="card" role="button" tabindex="0" aria-label="Flip card">'
     + '<p class="lvl"><em>' + lvl(r.box || 0) + '</em><span>Added ' + esc(fmtDate(r.at)) + '</span></p>'
     + '<h3 class="cw">' + esc(r.w) + '</h3>'
     + '<div class="crow"><button class="spk" data-say="' + esc(r.w) + '" aria-label="Pronounce">' + SPK + '</button>' + (r.ipa ? '<p class="ipa">/' + esc(r.ipa) + '/</p>' : '') + '</div>'
-    + (f ? '<div class="back">' + (a.zh ? '<p class="zh" lang="zh-Hant">' + esc(a.zh) + '</p>' : '')
+    + (f ? '<div class="back">' + (zh ? '<p class="zh" lang="zh-Hant">' + esc(zh) + '</p>' : '')
         + (r.d || []).map(d => '<p class="cd">' + (d[0] ? '<span>' + esc(posName(d[0])) + '</span>' : '') + esc(d[1]) + '</p>').join('')
         + (r.ex ? '<p class="ex">' + esc(r.ex) + '</p>' : '')
         + '<button class="open" type="button" data-look="' + esc(r.w) + '" data-nocount>Open full entry</button></div>'
@@ -658,14 +715,23 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- my words ---------- */
+let filling = false;
+function fillZh(keys) {
+  if (filling) return;
+  filling = true;
+  Promise.all(keys.map(k => { const r = words.get(k); return r ? entryOf(r.w.toLowerCase()).then(e => { const r2 = words.get(k); if (r2 && r2.zh === undefined) words.set(k, {...r2, zh: (e && e.z) || ''}); }).catch(() => {}) : null; }))
+    .then(() => { filling = false; saveLocal(); if (current === 'words') renderWords(); else if (current === 'cards' && sess && sess.q.length && keys.includes(sess.q[0])) renderCard(); });
+}
 function renderWords() {
   const f = norm($('#wf').value), s = $('#ws').value, now = Date.now();
   let all = [...words.entries()];
-  if (f) all = all.filter(([, r]) => r.w.toLowerCase().includes(f) || (r.ai && r.ai.zh && r.ai.zh.includes(f)));
+  if (f) all = all.filter(([, r]) => r.w.toLowerCase().includes(f) || (r.zh && r.zh.includes(f)) || (r.ai && r.ai.zh && r.ai.zh.includes(f)));
+  const miss = all.filter(([, r]) => r.zh === undefined).map(([k]) => k);
+  if (miss.length) fillZh(miss);
   const cmp = {recent: (a, b) => (b[1].at || 0) - (a[1].at || 0), az: (a, b) => a[1].w.localeCompare(b[1].w), due: (a, b) => (a[1].due || 0) - (b[1].due || 0), hard: (a, b) => (a[1].box || 0) - (b[1].box || 0) || (b[1].at || 0) - (a[1].at || 0)}[s];
   all.sort(cmp);
   $('#wlist').innerHTML = all.length ? all.map(([k, r]) => {
-    const d = r.ai && r.ai.zh ? r.ai.zh : r.d && r.d[0] ? r.d[0][1] : '';
+    const d = r.zh || (r.ai && r.ai.zh) || (r.d && r.d[0] ? r.d[0][1] : '');
     const lv = Math.min(5, r.box || 0);
     return '<li><button class="wopen" type="button" data-look="' + esc(r.w) + '" data-nocount><b>' + esc(r.w) + '</b><span>' + esc(d) + '</span></button>'
       + '<span class="meter" title="' + lvl(r.box || 0) + '" aria-label="' + lvl(r.box || 0) + '">' + [0, 1, 2, 3, 4].map(i => '<i' + (i < lv ? ' class="f"' : '') + '></i>').join('') + '</span>'
@@ -676,7 +742,7 @@ $('#wf').addEventListener('input', renderWords);
 $('#ws').addEventListener('change', renderWords);
 $('#wlist').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) removeWord(d.dataset.del); });
 $('#copy').addEventListener('click', async () => {
-  const txt = [...words.values()].sort((a, b) => a.w.localeCompare(b.w)).map(r => r.w + ' — ' + (r.ai && r.ai.zh ? r.ai.zh + ' — ' : '') + (r.d && r.d[0] ? r.d[0][1] : '')).join('\n');
+  const txt = [...words.values()].sort((a, b) => a.w.localeCompare(b.w)).map(r => r.w + ' — ' + ((r.zh || (r.ai && r.ai.zh)) ? (r.zh || r.ai.zh) + ' — ' : '') + (r.d && r.d[0] ? r.d[0][1] : '')).join('\n');
   try { await navigator.clipboard.writeText(txt); toast('Copied ' + words.size + ' words'); } catch (e) { toast('Copy isn’t allowed here'); }
 });
 
@@ -732,6 +798,7 @@ $('#rs').addEventListener('click', () => $('#rf').click());
 function clean(r) {
   const str = x => (typeof x === 'string' ? x.slice(0, 1000) : '');
   const o = {w: str(r.w), d: Array.isArray(r.d) ? r.d.filter(Array.isArray).slice(0, 3).map(x => [str(x[0]), str(x[1])]) : [], ex: str(r.ex), ipa: str(r.ipa), at: +r.at || Date.now(), box: Math.min(6, Math.max(0, +r.box || 0)), due: +r.due || Date.now(), rv: +r.rv || 0};
+  if (typeof r.zh === 'string') o.zh = str(r.zh);
   if (r.ai && typeof r.ai === 'object') o.ai = {zh: str(r.ai.zh), simple: str(r.ai.simple), ex: Array.isArray(r.ai.ex) ? r.ai.ex.map(str).slice(0, 3) : [], tip: str(r.ai.tip)};
   return o;
 }
@@ -756,7 +823,7 @@ async function makeOffline() {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   if (offlineReady()) { setSync(); return; }
   const el = $('#offl'), files = ['words.json', 'exc.json'];
-  for (let i = 0; i < NB; i++) files.push('d' + i + '.json');
+  for (let i = 0; i < NB; i++) files.push('d' + i + '.json', 'z' + i + '.json');
   try {
     const c = await caches.open(DATA);
     for (let i = 0; i < files.length; i++) {

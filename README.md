@@ -2,7 +2,7 @@
 
 An offline English dictionary with flashcards, made to be added to an iPhone Home Screen.
 
-- Search 147,478 English words with meanings, examples, synonyms and pronunciation
+- Search in English or 中文: 150,000+ English words with meanings, examples, synonyms, pronunciation and Traditional Chinese meanings
 - Tap the heart to make a word a flashcard; review with spaced repetition
 - Works offline after the first open; flashcards are stored only on the phone (use Back up / Restore in the Saved tab)
 
@@ -21,3 +21,4 @@ An offline English dictionary with flashcards, made to be added to an iPhone Hom
 
 Definitions: WordNet 3.1 © Princeton University (see LICENSE-WordNet.txt).
 Pronunciations: CMU Pronouncing Dictionary (see LICENSE-CMUdict.txt).
+Chinese meanings: ECDICT by skywind3000, MIT License (see LICENSE-ECDICT.txt), converted to Traditional Chinese (Taiwan) with OpenCC.
