@@ -145,7 +145,7 @@ svg{display:block}
 .prog{height:6px;background:var(--line);border-radius:3px;margin:18px 0 0;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
 .pc{font-size:13px;color:var(--mute);margin-top:6px}
-.card{margin-top:14px;background:var(--card);border:2px solid var(--ink);border-radius:24px;padding:26px 22px;min-height:min(58vh,460px);display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--band);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card{touch-action:pan-y;-webkit-user-select:none;user-select:none;will-change:transform;margin-top:14px;background:var(--card);border:2px solid var(--ink);border-radius:24px;padding:26px 22px;min-height:min(52vh,430px);display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--band);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lvl{font-size:13px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
 .lvl em{font-style:normal;background:var(--hl);color:var(--ink);padding:1px 8px;border-radius:6px}
 .cw{font:600 clamp(38px,11vw,56px)/1.05 var(--serif);margin-top:auto;padding-top:24px;overflow-wrap:anywhere}
@@ -158,11 +158,9 @@ svg{display:block}
 .cd{font:500 18px/1.4 var(--serif)}
 .cd span{font:italic 600 14px var(--serif);color:var(--acc);margin-right:6px}
 .open{font-size:14px;font-weight:600;color:var(--acc);min-height:40px;text-align:left}
-.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.grade button{min-height:60px;border-radius:14px;border:2px solid var(--ink);font-weight:700;font-size:16px;display:grid;place-content:center;gap:1px}
-.grade small{font-weight:500;font-size:12px;opacity:.75}
-.grade [data-g=again]{color:var(--acc);border-color:var(--acc)}
-.grade [data-g=good]{background:var(--ink);color:var(--bg)}
+.card.in{animation:cardin .24s ease-out}
+@keyframes cardin{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.swipe{text-align:center;color:var(--mute);font-size:13px;margin:14px 0 6px}
 .done{text-align:center;padding:40px 10px}
 .done h3{font:600 28px/1.15 var(--serif)}
 .done p{margin-top:8px;color:var(--mute)}
@@ -173,9 +171,9 @@ svg{display:block}
     <h2>Flashcards</h2>
     <p id="cstats"></p>
     <div class="seg" id="seg">
-      <button data-mode="due" aria-pressed="true">Due now</button>
-      <button data-mode="new" aria-pressed="false">This week</button>
-      <button data-mode="all" aria-pressed="false">All words</button>
+      <button data-mode="shuffle" aria-pressed="true">Shuffle</button>
+      <button data-mode="new" aria-pressed="false">Newest first</button>
+      <button data-mode="week" aria-pressed="false">This week</button>
     </div>
   </div></header>
   <div class="wrap">
@@ -214,8 +212,6 @@ svg{display:block}
       <select id="ws" aria-label="Sort">
         <option value="recent">Newest</option>
         <option value="az">A–Z</option>
-        <option value="due">Due first</option>
-        <option value="hard">Hardest</option>
       </select>
     </div>
     <ul id="wlist"></ul>
@@ -387,7 +383,7 @@ function removeWord(k) {
   toast('Removed “' + r.w + '” from flashcards', () => { words.set(k, r); push(k); refresh(); });
 }
 function heartBtn(on) { return '<button class="heart" id="heart" type="button" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from flashcards' : 'Add to flashcards') + '">' + (on ? HEARTF : HEART) + '</button>'; }
-function savedLine(k) { const r = words.get(k); return r ? '<span class="mark">' + HM + 'In your flashcards</span> · ' + lvl(r.box || 0) : 'Tap the heart to add this word to your flashcards'; }
+function savedLine(k) { return words.has(k) ? '<span class="mark">' + HM + 'In your flashcards</span>' : 'Tap the heart to add this word to your flashcards'; }
 function updateHeart() {
   if (!cur) return;
   const on = words.has(cur.k), b = $('#heart'), sl = $('#sline');
@@ -418,16 +414,33 @@ function toast(msg, undo) {
 $('#tbtn').addEventListener('click', () => { if (tUndo) tUndo(); tUndo = null; $('#toast').hidden = true; });
 
 /* ---------- speech ---------- */
-async function say(text, btn) {
-  if (btn) btn.classList.add('on');
+let utt = null, voice = null;
+function pickVoice() {
   try {
-    if (!tts) throw 0;
-    await tts.speak(text, {language: 'en'});
-  } catch (e) {
-    if (e && e.code === 'not_granted') tts = null;
-    try { if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); await new Promise(r => { u.onend = r; u.onerror = r; setTimeout(r, 4000); }); } } catch (_) {}
-  }
-  if (btn) btn.classList.remove('on');
+    const en = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+    voice = en.find(v => /en[-_]US/i.test(v.lang) && /samantha|ava|allison|susan|nicky|zoe/i.test(v.name))
+      || en.find(v => /en[-_]US/i.test(v.lang) && v.localService) || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null;
+  } catch (e) { voice = null; }
+}
+if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function say(text, btn) {
+  const ss = window.speechSynthesis;
+  if (!ss || !window.SpeechSynthesisUtterance) { toast('Sound isn’t available on this device'); return; }
+  if (!voice) pickVoice();
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
+  u.rate = 0.9; u.volume = 1;
+  utt = u;
+  let started = false;
+  const done = () => { if (btn) btn.classList.remove('on'); };
+  u.onstart = () => { started = true; };
+  u.onend = done;
+  u.onerror = ev => { done(); if (ev && ev.error && !/interrupted|canceled/.test(ev.error)) toast('Couldn’t play the sound. Turn off Silent mode and turn the volume up.'); };
+  if (btn) btn.classList.add('on');
+  const speak = () => { try { ss.resume(); } catch (e) {} ss.speak(u); };
+  if (ss.speaking || ss.pending) { ss.cancel(); setTimeout(speak, 120); } else speak();
+  setTimeout(() => { if (utt === u && !started && !ss.speaking) { done(); toast('No sound? Turn off Silent mode and turn the volume up.'); } }, 2500);
 }
 
 /* ---------- search view ---------- */
@@ -631,10 +644,10 @@ function renderNF(q) {
 function renderHome() {
   if (cur || $('.nf') || $('.skel')) return;
   const now = Date.now(), all = [...words.values()];
-  const due = all.filter(r => isDue(r, now)).length;
+  const n = all.length;
   const recent = [...hist.values()].sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 15);
   out.innerHTML = '<div class="home">'
-    + (due ? '<button type="button" class="due-cta" data-v="cards"><span><b>' + due + '</b><small>' + (due === 1 ? 'word is' : 'words are') + ' ready to review</small></span><i>Review</i></button>' : '')
+    + (n ? '<button type="button" class="due-cta" data-v="cards"><span><b>' + n + '</b><small>' + (n === 1 ? 'word' : 'words') + ' in your flashcards</small></span><i>Practice</i></button>' : '')
     + (recent.length ? '<h2>Recently looked up</h2><div class="recent">' + recent.map(h => '<button class="chip" data-look="' + esc(h.w) + '" data-nocount>' + (words.has(key(h.w)) ? HM : '') + esc(h.w) + '</button>').join('') + '</div><button class="more" type="button" id="clrh">Clear history</button>'
       : '<h2>Start with any word</h2><p class="muted" style="margin-top:6px">Look words up freely. Tap the heart on the ones you want to learn and they become flashcards.</p><div class="recent">' + ['resilient', 'meticulous', '堅持', 'leverage', '機會'].map(w => '<button class="chip" data-look="' + w + '">' + w + '</button>').join('') + '</div>')
     + '</div>';
@@ -648,70 +661,92 @@ document.addEventListener('click', e => {
   if (l) { e.preventDefault(); lookup(l.dataset.look, !('nocount' in l.dataset)); }
 });
 
-/* ---------- flashcards ---------- */
+/* ---------- flashcards: tap to see the meaning, swipe for the next word ---------- */
 let sess = null;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function build(m) {
+  m = ['shuffle', 'new', 'week'].includes(m) ? m : 'shuffle';
   const now = Date.now(); let ks = [...words.keys()];
-  if (m === 'due') ks = ks.filter(k => isDue(words.get(k), now)).sort((a, b) => (words.get(a).due || 0) - (words.get(b).due || 0));
-  else if (m === 'new') ks = shuffle(ks.filter(k => now - (words.get(k).at || 0) < 7 * DAY));
+  if (m === 'new') ks.sort((a, b) => (words.get(b).at || 0) - (words.get(a).at || 0));
+  else if (m === 'week') ks = shuffle(ks.filter(k => now - (words.get(k).at || 0) < 7 * DAY));
   else ks = shuffle(ks);
-  sess = {m, q: ks, done: 0, total: ks.length, flip: false};
+  sess = {m, q: ks, i: 0, flip: false, n: words.size};
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-  renderCard();
+  renderCard(true);
 }
 $('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) build(b.dataset.mode); });
-function nextIv(r, g) { const b = r.box || 0; return g === 'again' ? 6e5 : g === 'hard' ? DAY : IV[Math.min(6, b + 1)] * DAY; }
-function renderCard() {
+function renderCard(enter) {
   const st = $('#stage');
-  while (sess && sess.q.length && !words.has(sess.q[0])) { sess.q.shift(); sess.total = Math.max(sess.done, sess.total - 1); }
-  const pct = sess && sess.total ? Math.round(sess.done / sess.total * 100) : 0;
-  $('#pbar').style.width = pct + '%';
-  $('#pc').textContent = sess && sess.total ? sess.done + ' of ' + sess.total + ' done' : '';
-  if (!sess || !sess.q.length) {
-    const now = Date.now(), all = [...words.values()];
-    const fut = all.filter(r => !isDue(r, now)).map(r => r.due).sort((a, b) => a - b)[0];
+  while (sess && sess.i < sess.q.length && !words.has(sess.q[sess.i])) sess.q.splice(sess.i, 1);
+  const total = sess ? sess.q.length : 0, i = sess ? sess.i : 0;
+  $('#pbar').style.width = (total ? Math.round(Math.min(i + 1, total) / total * 100) : 0) + '%';
+  $('#pc').textContent = total && i < total ? (i + 1) + ' / ' + total : '';
+  if (!sess || i >= total) {
+    const n = words.size;
+    if (sess && total && i >= total) $('#pbar').style.width = '100%';
     st.innerHTML = '<div class="done">'
-      + (!all.length ? '<h3>No cards yet</h3><p>Tap the heart on any word you look up and it lands here.</p><button type="button" data-go="search">Look up a word</button>'
-        : sess && sess.done ? '<h3>Nice work — ' + sess.done + (sess.done === 1 ? ' card' : ' cards') + ' reviewed</h3><p>' + (fut ? 'Next card is due in ' + fmtIn(fut - now) + '.' : '') + '</p><button type="button" data-mode="all">Practice all words anyway</button>'
-        : '<h3>All caught up</h3><p>' + (sess && sess.m !== 'due' ? 'No words in this group yet.' : fut ? 'Next card is due in ' + fmtIn(fut - now) + '.' : '') + '</p><button type="button" data-mode="all">Practice all ' + all.length + ' words</button>')
+      + (!n ? '<h3>No cards yet</h3><p>Tap the heart on any word you look up and it lands here.</p><button type="button" data-go="search">Look up a word</button>'
+        : !total ? '<h3>Nothing added this week</h3><p>You have ' + n + (n === 1 ? ' word' : ' words') + ' in your flashcards.</p><button type="button" data-mode="shuffle">Practice all of them</button>'
+        : '<h3>That’s all ' + total + (total === 1 ? ' word' : ' words') + '</h3><p>Nice work.</p><button type="button" data-mode="' + sess.m + '">Go again</button>')
       + '</div>';
     return;
   }
-  const r = words.get(sess.q[0]), f = sess.flip, a = r.ai || {}, zh = r.zh || a.zh;
-  if (r.zh === undefined) fillZh([sess.q[0]]);
-  st.innerHTML = '<div class="card' + (f ? ' f' : '') + '" id="card" role="button" tabindex="0" aria-label="Flip card">'
-    + '<p class="lvl"><em>' + lvl(r.box || 0) + '</em><span>Added ' + esc(fmtDate(r.at)) + '</span></p>'
+  const k = sess.q[i], r = words.get(k), f = sess.flip, a = r.ai || {}, zh = r.zh || a.zh;
+  if (r.zh === undefined) fillZh([k]);
+  st.innerHTML = '<div class="card' + (f ? ' f' : '') + (enter ? ' in' : '') + '" id="card" role="button" tabindex="0" aria-label="' + (f ? 'Hide the meaning' : 'Show the meaning') + '">'
+    + '<p class="lvl"><span>Added ' + esc(fmtDate(r.at)) + '</span></p>'
     + '<h3 class="cw">' + esc(r.w) + '</h3>'
-    + '<div class="crow"><button class="spk" data-say="' + esc(r.w) + '" aria-label="Pronounce">' + SPK + '</button>' + (r.ipa ? '<p class="ipa">/' + esc(r.ipa) + '/</p>' : '') + '</div>'
+    + '<div class="crow"><button class="spk" type="button" data-say="' + esc(r.w) + '" aria-label="Pronounce">' + SPK + '</button>' + (r.ipa ? '<p class="ipa">/' + esc(r.ipa) + '/</p>' : '') + '</div>'
     + (f ? '<div class="back">' + (zh ? '<p class="zh" lang="zh-Hant">' + esc(zh) + '</p>' : '')
         + (r.d || []).map(d => '<p class="cd">' + (d[0] ? '<span>' + esc(posName(d[0])) + '</span>' : '') + esc(d[1]) + '</p>').join('')
         + (r.ex ? '<p class="ex">' + esc(r.ex) + '</p>' : '')
         + '<button class="open" type="button" data-look="' + esc(r.w) + '" data-nocount>Open full entry</button></div>'
-      : '<p class="hint">Say it, then tap to see the meaning</p>')
-    + '</div>'
-    + (f ? '<div class="grade">' + [['again', 'Again'], ['hard', 'Hard'], ['good', 'Got it']].map(([g, t]) => '<button type="button" data-g="' + g + '">' + t + '<small>' + fmtIn(nextIv(r, g)) + '</small></button>').join('') + '</div>' : '');
+      : '<p class="hint">Tap to see the meaning</p>')
+    + '</div><p class="swipe">Swipe left or right for the next word</p>';
 }
-function grade(g) {
-  if (!sess || !sess.q.length) return;
-  const k = sess.q.shift(), r0 = words.get(k); if (!r0) { renderCard(); return; }
-  const now = Date.now(), r = {...r0, rv: (r0.rv || 0) + 1, seen: now};
-  if (g === 'again') { r.box = 0; r.due = now + 6e5; sess.q.push(k); }
-  else if (g === 'hard') { r.box = Math.max(1, r.box || 0); r.due = now + DAY; sess.done++; }
-  else { r.box = Math.min(6, (r.box || 0) + 1); r.due = now + IV[r.box] * DAY; sess.done++; }
-  words.set(k, r); sess.flip = false; push(k); renderCard(); counts();
+function flip() { if (!sess || sess.i >= sess.q.length) return; sess.flip = !sess.flip; renderCard(); }
+function nextCard(dir) {
+  if (!sess || sess.i >= sess.q.length) return;
+  const c = $('#card'), go = () => { sess.i++; sess.flip = false; renderCard(true); };
+  if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+  c.style.transition = 'transform .22s ease-out, opacity .22s ease-out';
+  c.style.transform = 'translateX(' + (dir < 0 ? -130 : 130) + '%) rotate(' + (dir < 0 ? -12 : 12) + 'deg)';
+  c.style.opacity = '0';
+  setTimeout(go, 190);
 }
+let drag = null, lastMoved = 0;
+$('#stage').addEventListener('pointerdown', e => {
+  const c = e.target.closest('#card');
+  if (!c || e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  drag = {id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, dy: 0, c, moved: false};
+  c.style.transition = 'none';
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
+  if (!drag.moved && Math.abs(drag.dx) > 8 && Math.abs(drag.dx) > Math.abs(drag.dy)) drag.moved = true;
+  if (drag.moved) drag.c.style.transform = 'translateX(' + drag.dx + 'px) rotate(' + (drag.dx / 25) + 'deg)';
+});
+function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  const v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t);
+  if (d.moved) lastMoved = Date.now();
+  if (!cancel && d.moved && (Math.abs(d.dx) > 70 || (Math.abs(d.dx) > 30 && v > 0.45))) { nextCard(d.dx); return; }
+  d.c.style.transition = 'transform .2s ease-out'; d.c.style.transform = '';
+}
+document.addEventListener('pointerup', e => endDrag(e, false));
+document.addEventListener('pointercancel', e => endDrag(e, true));
 $('#stage').addEventListener('click', e => {
   if (e.target.closest('[data-say],[data-look]')) return;
-  const g = e.target.closest('[data-g]'); if (g) { grade(g.dataset.g); return; }
   const m = e.target.closest('[data-mode]'); if (m) { build(m.dataset.mode); return; }
   const gs = e.target.closest('[data-go]'); if (gs) { go('search'); setTimeout(() => qi.focus(), 50); return; }
-  if (e.target.closest('#card') && sess && !sess.flip) { sess.flip = true; renderCard(); }
+  if (e.target.closest('#card') && Date.now() - lastMoved > 350) flip();
 });
 document.addEventListener('keydown', e => {
   if (current !== 'cards' || e.target.matches('input,select,textarea')) return;
-  if ((e.key === ' ' || e.key === 'Enter') && sess && !sess.flip && sess.q.length) { e.preventDefault(); sess.flip = true; renderCard(); }
-  else if (sess && sess.flip && ['1', '2', '3'].includes(e.key)) grade(['again', 'hard', 'good'][+e.key - 1]);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); nextCard(e.key === 'ArrowLeft' ? -1 : 1); }
+  else if ((e.key === ' ' || e.key === 'Enter') && (e.target === document.body || e.target.id === 'card')) { e.preventDefault(); flip(); }
 });
 
 /* ---------- my words ---------- */
@@ -732,9 +767,7 @@ function renderWords() {
   all.sort(cmp);
   $('#wlist').innerHTML = all.length ? all.map(([k, r]) => {
     const d = r.zh || (r.ai && r.ai.zh) || (r.d && r.d[0] ? r.d[0][1] : '');
-    const lv = Math.min(5, r.box || 0);
     return '<li><button class="wopen" type="button" data-look="' + esc(r.w) + '" data-nocount><b>' + esc(r.w) + '</b><span>' + esc(d) + '</span></button>'
-      + '<span class="meter" title="' + lvl(r.box || 0) + '" aria-label="' + lvl(r.box || 0) + '">' + [0, 1, 2, 3, 4].map(i => '<i' + (i < lv ? ' class="f"' : '') + '></i>').join('') + '</span>'
       + '<button class="del" type="button" data-del="' + esc(k) + '" aria-label="Remove ' + esc(r.w) + ' from flashcards">' + HEARTF + '</button></li>';
   }).join('') : '<li class="empty">' + (words.size ? 'No saved words match.' : 'Tap the heart on a word and it appears here.') + '</li>';
 }
@@ -748,24 +781,23 @@ $('#copy').addEventListener('click', async () => {
 
 /* ---------- counts + routing ---------- */
 function counts() {
-  const now = Date.now(), all = [...words.values()];
-  const due = all.filter(r => isDue(r, now)).length, known = all.filter(r => (r.box || 0) >= 5).length, learning = all.length - known;
-  $('#badge').textContent = due ? String(due) : '';
-  $('#cstats').textContent = all.length ? due + ' due now · ' + learning + ' learning · ' + known + ' known' : 'Your deck fills up as you look words up';
-  $('#wstats').textContent = all.length + (all.length === 1 ? ' word saved' : ' words saved') + (known ? ' · ' + known + ' known' : '');
+  const n = words.size;
+  $('#badge').textContent = '';
+  $('#cstats').textContent = n ? n + (n === 1 ? ' word' : ' words') + ' · tap to see the meaning, swipe for the next one' : 'Tap the heart on a word to add it here';
+  $('#wstats').textContent = n + (n === 1 ? ' word saved' : ' words saved');
 }
 let current = 'search';
 function refresh() {
   counts();
   if (current === 'words') renderWords();
   if (current === 'search') { renderHome(); updateHeart(); }
-  if (current === 'cards' && sess && !sess.q.length) renderCard();
+  if (current === 'cards' && sess && sess.i >= sess.q.length) renderCard();
 }
 function show(v) {
   current = v;
   for (const n of ['search', 'cards', 'words']) $('#v-' + n).hidden = n !== v;
   document.querySelectorAll('.tabs button').forEach(a => (a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  if (v === 'cards' && (!sess || !sess.q.length)) build(sess && sess.m !== 'due' && sess.q.length ? sess.m : 'due');
+  if (v === 'cards' && (!sess || sess.i >= sess.q.length || sess.n !== words.size)) build(sess ? sess.m : 'shuffle');
   if (v === 'words') renderWords();
   if (v === 'search') renderHome();
   counts();
